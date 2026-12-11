@@ -29,11 +29,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event.workflow_run.conclusion == 'success'
-    # dagger-labda rather than dagger-labul: the labul runner (`shuffle`) is a
-    # single machine, and while it is offline releases queue behind it with no
-    # failure and no timeout — just a job sitting in `queued` indefinitely.
-    # labda carries two runners, so one being down no longer stalls releases.
-    runs-on: dagger-labda
+    runs-on: dagger-labul
     environment: k8s
 
     steps:
