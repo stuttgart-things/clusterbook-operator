@@ -120,7 +120,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version-after.outputs.version }}
         run: |
-          dagger --progress plain call -m github.com/stuttgart-things/dagger/kcl@v1.0.0 \
+          dagger --progress plain call -m github.com/stuttgart-things/dagger/kcl@v1.0.1 \
             push-kustomize-base \
             --source ./kcl \
             --parameters-file /tmp/release/profile.yaml \
