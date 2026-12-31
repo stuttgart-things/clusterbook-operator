@@ -47,19 +47,25 @@ jobs:
           BEFORE=$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || echo "none")
           echo "version=$BEFORE" >> $GITHUB_OUTPUT
 
+      # Only for this job: the runner's own dagger is shared with other jobs.
+      - name: Install Dagger
+        shell: bash
+        env:
+          DAGGER_VERSION: "1.0.0"
+        run: |
+          curl -fsSL https://dl.dagger.io/dagger/install.sh | BIN_DIR="$RUNNER_TEMP/bin" DAGGER_VERSION="$DAGGER_VERSION" sh
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Semantic release
-        uses: dagger/dagger-for-github@v8.4.1
-        with:
-          version: "0.21.9"
-          verb: call
-          module: github.com/stuttgart-things/dagger/release@v0.86.0
-          args: >-
-            semantic
-            --src .
-            --token env:GITHUB_TOKEN
-            --dry-run-only=false
+        shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dagger --progress plain call -m github.com/stuttgart-things/dagger/release@v1.0.0 \
+            semantic \
+            --src . \
+            --token env://GITHUB_TOKEN \
+            --dry-run-only=false
 
       - name: Get new version
         id: version-after
@@ -108,22 +114,20 @@ jobs:
 
       - name: Push kustomize base
         if: steps.version-after.outputs.new_release == 'true'
-        uses: dagger/dagger-for-github@v8.4.1
-        with:
-          version: "0.21.9"
-          verb: call
-          module: github.com/stuttgart-things/dagger/kcl@v0.86.0
-          args: >-
-            push-kustomize-base
-            --source ./kcl
-            --parameters-file /tmp/release/profile.yaml
-            --address ghcr.io/stuttgart-things/clusterbook-operator-kustomize
-            --tag ${{ steps.version-after.outputs.version }}
-            --user env:GITHUB_USER
-            --password env:GITHUB_TOKEN
+        shell: bash
         env:
           GITHUB_USER: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version-after.outputs.version }}
+        run: |
+          dagger --progress plain call -m github.com/stuttgart-things/dagger/kcl@v1.0.0 \
+            push-kustomize-base \
+            --source ./kcl \
+            --parameters-file /tmp/release/profile.yaml \
+            --address ghcr.io/stuttgart-things/clusterbook-operator-kustomize \
+            --tag "$VERSION" \
+            --user env://GITHUB_USER \
+            --password env://GITHUB_TOKEN
 
       - name: Update release notes
         if: steps.version-after.outputs.new_release == 'true'
